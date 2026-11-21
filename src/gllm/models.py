@@ -265,6 +265,17 @@ MODELS: dict[str, ModelSpec] = {
         azure_alias="claude-fable-5-1-dev", alt_model="claude-opus-5-5",
         max_output=128_000,
     ),
+    # Fable 5.2 (2026-11-09): current flagship, and a price cut from 5.1 —
+    # $8/$40 with cache reads at 2.5%. Same 1M window, 128K synchronous
+    # output, adaptive thinking always on, `high` the default effort. No
+    # azure_alias yet: bebri-chat carries a `claude-fable-5-2-dev` deployment
+    # row, but nothing here has probed that deployment, and a guessed alias is
+    # a 404 under WORK=1.
+    "claude-fable-5-2": ModelSpec(
+        "claude-fable-5-2", "anthropic", 1_000_000, _CLAUDE_ADAPTIVE_XHIGH,
+        alt_model="claude-opus-5-5",
+        max_output=128_000,
+    ),
     "claude-opus-5-5": ModelSpec(
         "claude-opus-5-5", "anthropic", 1_000_000, _CLAUDE_ADAPTIVE_XHIGH,
         azure_alias="claude-opus-5-5-dev", alt_model="claude-sonnet-5-5",
@@ -478,6 +489,29 @@ MODELS: dict[str, ModelSpec] = {
     # difference between this row and its 3.x siblings. UNVERIFIED live: no
     # Gemini key is reachable from the jail, so this row is sourced from the
     # model page like every other one.
+    # The rest of the Gemini 4 line (2026-11, /docs/choosing-a-model): Carbon is
+    # the deepest reasoner and stops at `high` (default `medium`), while Neon
+    # and Hydrogen add a fourth rung, `xhigh`, above the default `high`. All
+    # three share Argon's UNIFIED 1,048,576 window and 65,536 synchronous
+    # output. Carbon's $2/$10 is introductory and becomes $4/$20 on
+    # 2026-12-01 — the tracker book carries that as a scheduled rate.
+    #
+    # Carbon is the ONE Gemini row that must not inherit `_GEMINI`: its ladder
+    # has no `xhigh`, and gllm resolves `xhigh` onto native_efforts[-1], so the
+    # preset would send a value the model 400s on.
+    "gemini-4-carbon": ModelSpec(
+        "gemini-4-carbon", "gemini", 1_048_576,
+        _GEMINI._replace(native_efforts=("low", "medium", "high")),
+        alt_model="gemini-4-neon",
+    ),
+    "gemini-4-neon": ModelSpec(
+        "gemini-4-neon", "gemini", 1_048_576, _GEMINI,
+        alt_model="gemini-4-hydrogen",
+    ),
+    "gemini-4-hydrogen": ModelSpec(
+        "gemini-4-hydrogen", "gemini", 1_048_576, _GEMINI,
+        alt_model="gemini-3.8-flash",
+    ),
     "gemini-4-argon": ModelSpec(
         "gemini-4-argon", "gemini", 1_048_576, _GEMINI,
         alt_model="gemini-3.8-flash",
