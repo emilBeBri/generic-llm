@@ -363,6 +363,23 @@ MODELS: dict[str, ModelSpec] = {
         "gpt-6.1-sol", "openai", 1_050_000, _GPT5_MAX,
         azure_alias="gpt-6.1-sol-dev", alt_model="gpt-6-sol",
     ),
+    # 2026-11 line, served by the API but absent from OpenAI's sitemap, so the
+    # mirrored corpus missed both pages until the live catalogue was diffed.
+    # Both model pages state that `reasoning_effort: none` is rejected, so
+    # neither may inherit _GPT5_MAX's full ladder. No azure_alias: no deployment
+    # probe has covered them, and a guessed alias is a 404 under WORK=1.
+    "gpt-6.2-sol": ModelSpec(
+        "gpt-6.2-sol", "openai", 1_050_000, _GPT5_MAX._replace(
+            native_efforts=("low", "medium", "high", "xhigh", "max"),
+        ),
+        alt_model="gpt-6.1-sol", max_output=128_000,
+    ),
+    "gpt-6.2-astra": ModelSpec(
+        "gpt-6.2-astra", "openai", 1_050_000, _GPT5_MAX._replace(
+            native_efforts=("low", "medium", "high", "xhigh", "max"),
+        ),
+        alt_model="gpt-6.2-sol", max_output=128_000,
+    ),
     # The 6-line top end (10.00/50.00 in the book, 5x sol). Its `gpt-6-astra-dev`
     # deployment is registered below. The reference points this row's
     # fallback at `gpt-5.6-sol`; that id left this registry when the 5.6
