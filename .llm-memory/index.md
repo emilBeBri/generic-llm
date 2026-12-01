@@ -3,6 +3,7 @@
 Persistent project knowledge for `generic-llm` (the `gllm` CLI).
 
 ## Conventions
+- [moc-protocols.md](moc-protocols.md) — reusable project procedures tagged `#protocol`; no protocol notes are present yet.
 - [CONVENTIONS-schemas-and-instructions.md](CONVENTIONS-schemas-and-instructions.md) — Two-tier library layout (bundled `data/` + future `~/.config/gllm/` overlay), the all-required + empty-string-sentinel schema convention (for OpenAI strict-mode portability), and the instruction-authoring patterns.
 - [CONVENTIONS-multi-provider-routing.md](CONVENTIONS-multi-provider-routing.md) — the adapter side: when to subclass `OpenAIProvider`, when to go standalone, and when the generic `openai_compat` adapter covers a host for free; plus the Anthropic adaptive-vs-budget thinking dialects. The pre-2026-07-29 substring routing table lives here too, marked superseded.
 - [CONVENTIONS-file-attachments.md](CONVENTIONS-file-attachments.md) — `-f PATH` (with `-` for stdin, process substitution for free), the `Attachment` domain type, and the native-or-fail capability matrix.
