@@ -529,6 +529,16 @@ MODELS: dict[str, ModelSpec] = {
         "gemini-4-hydrogen", "gemini", 1_048_576, _GEMINI,
         alt_model="gemini-3.8-flash",
     ),
+    # Deprecated by Google (deprecations page, read 2026-12-04): from
+    # 2026-12-15 every request to `gemini-4-argon` is routed server-side to
+    # `gemini-4-carbon`, at identical Standard/Batch/Flex/Priority rates and
+    # with no request-schema change. `alt_model` stays on 3.8-flash ON PURPOSE
+    # — the server already sends argon traffic to Carbon, so a fallback onto
+    # Carbon would buy nothing, while 3.8-flash is a model that still answers
+    # on its own. Same deliberate choice as bebri-chat's argon row.
+    # Migration cost is thinking budget, not schema: Carbon spends more
+    # thinking tokens per turn, so keep `thinking_level` at `medium` (its
+    # default) and raise max_output past 32,768 on the hard prompts.
     "gemini-4-argon": ModelSpec(
         "gemini-4-argon", "gemini", 1_048_576, _GEMINI,
         alt_model="gemini-3.8-flash",
