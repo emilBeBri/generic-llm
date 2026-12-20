@@ -174,3 +174,33 @@ def test_list_models_filters_to_text_generation(monkeypatch):
         },
     )
     assert provider.list_models() == ["qwen/qwen3-32b"]
+
+
+def test_mistral_chunk_list_content_keeps_only_the_text_chunks(monkeypatch):
+    """Mistral's chat API returns `content` as typed chunks (thinking + text)."""
+    def fake_post(url, headers, payload, **kw):
+        return {
+            "model": payload["model"],
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "thinking",
+                                "thinking": [{"type": "text", "text": "hmm"}],
+                            },
+                            {"type": "text", "text": "Hej "},
+                            {"type": "text", "text": "verden"},
+                        ],
+                    }
+                }
+            ],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 2},
+        }
+
+    monkeypatch.setattr(oc, "post_json", fake_post)
+    provider = _provider("mistral", monkeypatch)
+    response = provider.generate(Request(prompt="hej", model="mistral-5-flash"))
+    assert response.text == "Hej verden"
+    assert response.provider == "mistral"

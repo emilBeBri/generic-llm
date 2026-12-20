@@ -146,6 +146,15 @@ _MISTRAL_LARGE4 = ModelCaps(
     supports_strict_schema=True,
 )
 
+# Mistral 5 (public preview 2026-12-17): chat completions, images in,
+# structured outputs. The model card lists Reasoning among its OUTPUT
+# modalities but documents no reasoning_effort (and no `none`), so no effort
+# vocabulary is claimed — `--reasoning` is refused rather than guessed.
+_MISTRAL_5 = ModelCaps(
+    supports_vision=True,
+    supports_strict_schema=True,
+)
+
 # --- Gemini. Thinking is a budget int; -1 = dynamic, which we map to xhigh.
 _GEMINI = ModelCaps(
     native_efforts=("low", "medium", "high", "xhigh"),
@@ -714,6 +723,13 @@ MODELS: dict[str, ModelSpec] = {
     # model as code and tools, so it replaces both the old flash tier and the
     # vision-only line. Both 5.3 rows: 1M context, 128K max output, per the
     # model guides.
+    # GLM-5.4 (2026-12-09) is the flagship: Loop Transformer, same 1M window /
+    # 128K output as 5.3, same low/high/max ladder with thinking forced on, and
+    # it reads images in the same model — so it takes the 5.3 VISION preset.
+    "glm-5.4": ModelSpec(
+        "glm-5.4", "zai", 1_000_000, _GLM53_VISION_EFFORT,
+        alt_model="glm-5.3", max_output=128_000,
+    ),
     "glm-5.3-flash": ModelSpec(
         "glm-5.3-flash", "zai", 1_000_000, _GLM53_VISION_EFFORT,
         alt_model="glm-5.3", max_output=128_000,
@@ -745,6 +761,19 @@ MODELS: dict[str, ModelSpec] = {
     ),
     "kimi-k2.6": ModelSpec(
         "kimi-k2.6", "kimi", 262_144, _KIMI_THINK, alt_model="kimi-k3"
+    ),
+    # ----------------------------------------------------------------- #
+    # Mistral (first-party API). The 5 family shipped in public preview on
+    # 2026-12-17: open-weight MoE, 1M window / 256K max output, text+image in.
+    # `mistral-5-0-*` are documented aliases of the same two models.
+    # ----------------------------------------------------------------- #
+    "mistral-5-flash": ModelSpec(
+        "mistral-5-flash", "mistral", 1_000_000, _MISTRAL_5,
+        alt_model="mistral-5-nano", max_output=256_000,
+    ),
+    "mistral-5-nano": ModelSpec(
+        "mistral-5-nano", "mistral", 1_000_000, _MISTRAL_5,
+        alt_model="mistral-5-flash", max_output=256_000,
     ),
     # ----------------------------------------------------------------- #
     # Groq — a HOST, not a lab. Keys are namespaced `groq:<real-api-id>`;
@@ -935,7 +964,9 @@ MODELS: dict[str, ModelSpec] = {
 # --------------------------------------------------------------------------- #
 _RESPONSES_API_PREFIXES = ("o1", "o3", "o4", "gpt-5", "codex", "grok")
 _CHAT_COMPLETIONS_PREFIXES = ("gpt-4", "gpt-3.5")
-_GLM_VISION_PREFIXES = ("glm-5.3-flash", "glm-5v", "glm-4.6v", "glm-4.5v", "glm-ocr")
+_GLM_VISION_PREFIXES = (
+    "glm-5.4", "glm-5.3-flash", "glm-5v", "glm-4.6v", "glm-4.5v", "glm-ocr",
+)
 _GLM_NO_THINKING_PREFIXES = ("glm-ocr", "glm-4-32b")
 _ANTHROPIC_ADAPTIVE_MARKERS = ("4-6", "4-7", "4-8", "fable", "opus-5", "sonnet-5")
 
@@ -962,7 +993,7 @@ def _legacy_glm_thinking(model: str) -> bool:
 
 
 def _legacy_glm_effort(model: str) -> bool:
-    return (model or "").lower().startswith(("glm-5.2", "glm-5.3"))
+    return (model or "").lower().startswith(("glm-5.2", "glm-5.3", "glm-5.4"))
 
 
 def _legacy_anthropic_dialect(model: str) -> str:

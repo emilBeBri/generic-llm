@@ -69,6 +69,16 @@ PROVIDERS: dict[str, ProviderSpec] = {
         "kimi",
         ("MOONSHOT_API_KEY", "KIMI_API_KEY"),
     ),
+    # Mistral's own API: first-party like the labs above, but it speaks the
+    # OpenAI-compatible Chat Completions wire format, so it borrows the
+    # openai_compat adapter rather than getting one of its own.
+    "mistral": ProviderSpec(
+        "mistral",
+        "Mistral AI",
+        "openai_compat",
+        ("MISTRAL_API_KEY",),
+        base_url="https://api.mistral.ai/v1",
+    ),
     # --- Hosts: OpenAI-compatible serving of other labs' open models ---
     "groq": ProviderSpec(
         "groq",

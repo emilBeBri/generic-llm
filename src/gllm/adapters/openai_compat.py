@@ -128,7 +128,15 @@ class OpenAICompatProvider(LLMProvider):
 
         # Chain-of-thought arrives in `reasoning_content` on these hosts. gllm is
         # one-shot and prints the answer only, so it is deliberately discarded.
+        # Mistral's chat API instead returns `content` as a list of typed chunks
+        # (`thinking` / `text`); keep the text chunks and drop the rest.
         text = getattr(resp.choices[0].message, "content", None) or ""
+        if isinstance(text, list):
+            text = "".join(
+                getattr(chunk, "text", None) or ""
+                for chunk in text
+                if getattr(chunk, "type", None) == "text"
+            )
 
         return Response(
             text=text,
