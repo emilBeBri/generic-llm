@@ -380,6 +380,18 @@ MODELS: dict[str, ModelSpec] = {
         ),
         alt_model="gpt-6.2-sol", max_output=128_000,
     ),
+    # GPT-6.3 Astra (2026-12-11), the current top tier: same $8/$40 as 6.2
+    # Astra, same 1,050,000 window / 128,000 output, same effort ladder
+    # (low..max, no `none`). Adds audio input, the video_read tool and
+    # persistent reasoning. Falls back to 6.2 Astra — the same tier at the
+    # same rate. No azure_alias: no `gpt-6.3-astra-dev` deployment is
+    # registered, and a guessed alias is a 404 under WORK=1.
+    "gpt-6.3-astra": ModelSpec(
+        "gpt-6.3-astra", "openai", 1_050_000, _GPT5_MAX._replace(
+            native_efforts=("low", "medium", "high", "xhigh", "max"),
+        ),
+        alt_model="gpt-6.2-astra", max_output=128_000,
+    ),
     # The 6-line top end (10.00/50.00 in the book, 5x sol). Its `gpt-6-astra-dev`
     # deployment is registered below. The reference points this row's
     # fallback at `gpt-5.6-sol`; that id left this registry when the 5.6
@@ -528,6 +540,16 @@ MODELS: dict[str, ModelSpec] = {
     "gemini-4-hydrogen": ModelSpec(
         "gemini-4-hydrogen", "gemini", 1_048_576, _GEMINI,
         alt_model="gemini-3.8-flash",
+    ),
+    # gemini-helium (GA 2026-12-18) succeeds hydrogen: same $1.50/$7.50, same
+    # unified 1M window, and a FIFTH thinking level below the old floor —
+    # `minimal`. The gllm ladder has no `minimal` rung (it is four fixed rungs,
+    # xhigh -> native_efforts[-1]), and _GEMINI's vocabulary already ends at
+    # xhigh, so the preset is right for this row too. Fallback: hydrogen,
+    # same price and window.
+    "gemini-helium": ModelSpec(
+        "gemini-helium", "gemini", 1_048_576, _GEMINI,
+        alt_model="gemini-4-hydrogen",
     ),
     # Deprecated by Google (deprecations page, read 2026-12-04): from
     # 2026-12-15 every request to `gemini-4-argon` is routed server-side to
