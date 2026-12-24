@@ -45,13 +45,43 @@ def _load_book():
     return load_book()
 
 
+# gllm's provider tags are host identity; the tracker book's vendors are its
+# SOURCE names, which differ for two labs.
+_BOOK_VENDOR = {"gemini": "google", "kimi": "moonshot"}
+_AZURE_PROVIDERS = frozenset({"azure_openai", "azure_anthropic"})
+
+
+def _book_vendor(spec) -> str | None:
+    """The book vendor for a registry row, or None when the lookup is unqualified.
+
+    Azure deployments are not a book source: their `pricing_id` names the
+    public vendor's model (the Foundry Mistral deployment prices the mistral
+    row) or a local override fills the gap, so no vendor is asserted.
+    """
+    if spec is None or spec.provider in _AZURE_PROVIDERS:
+        return None
+    return _BOOK_VENDOR.get(spec.provider, spec.provider)
+
+
 def _book_entry(model: str, at: datetime | None = None) -> tuple[str, dict] | None:
     """(book id, entry dict) for a model, or None.
 
     An explicit ModelSpec.pricing_id maps a deployment onto a published vendor
-    ID; otherwise the model key is used. The tracker's get_entry does exact-id
-    first, then a UNIQUE dot/dash-folded match. Namespaced keys without an
-    explicit pricing ID remain priced by the override layer.
+    ID; otherwise the book id is the vendor's WIRE id, not the registry key:
+    the key is gllm's app identity and spells some models differently
+    (`deepseek-v4.1-flash` where the wire id is `deepseek-flash`; host rows
+    carry a `groq:`/`regolo:` namespace). Looking up the registry key priced
+    `deepseek-v4.1-flash` from Regolo's row — the only book row carrying that
+    id, and another host's rate.
+
+    The lookup names the vendor too. Book rows are keyed `<vendor>/<id>`
+    because several hosts publish one open-weight id at different prices
+    (`glm-5.3-flash` is both z.ai's and Inco's), and an unqualified lookup of a
+    shared id answers None. The provider tag is that vendor, bar two labs whose
+    book slug differs (`gemini` -> google, `kimi` -> moonshot). Azure
+    deployments have no book source of their own and stay unqualified. The
+    tracker's get_entry does exact-id first, then a UNIQUE dot/dash-folded
+    match.
 
     `at` is the UTC instant the call was made. Some vendors charge by time of
     day — DeepSeek doubles input, output AND cache-hit inside published peak
@@ -79,8 +109,13 @@ def _book_entry(model: str, at: datetime | None = None) -> tuple[str, dict] | No
     from .models import spec_for
 
     spec = spec_for(model)
-    price_id = spec.pricing_id if spec is not None and spec.pricing_id else model.strip()
-    entry = get_entry(price_id, _load_book())
+    if spec is not None and spec.pricing_id:
+        price_id = spec.pricing_id
+    elif spec is not None:
+        price_id = spec.wire_id
+    else:
+        price_id = model.strip()
+    entry = get_entry(price_id, _load_book(), vendor=_book_vendor(spec))
     if entry is None or entry.standard is None:
         return None
     p = entry.standard

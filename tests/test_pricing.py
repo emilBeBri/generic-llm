@@ -18,14 +18,21 @@ from gllm.domain import Response
 from llm_price_tracker.models import STANDARD, ModelEntry, Price, PriceBook
 
 
-def _book(models: dict[str, tuple]) -> PriceBook:
-    """PriceBook from {id: (input, output, cache_read, cache_write)}."""
+def _book(
+    models: dict[str, tuple], vendors: dict[str, str] | None = None
+) -> PriceBook:
+    """PriceBook from {id: (input, output, cache_read, cache_write)}.
+
+    `vendors` maps book id -> vendor slug; the lookup names the vendor
+    (`<vendor>/<id>` rows), so a fixture row needs the slug gllm will ask for.
+    """
+    vendors = vendors or {}
     return PriceBook(
         updated_at="2026-08-01",
         models={
             mid: ModelEntry(
                 id=mid,
-                vendor="test",
+                vendor=vendors.get(mid, "test"),
                 tiers={STANDARD: Price(input=i, output=o, cache_read=cr, cache_write=cw)},
             )
             for mid, (i, o, cr, cw) in models.items()
@@ -35,13 +42,22 @@ def _book(models: dict[str, tuple]) -> PriceBook:
 
 # A trimmed fixture mirroring the real book (USD per 1M tokens). Note the ids:
 # the book keys by what vendors PUBLISH — Anthropic page slugs use dots
-# (`claude-haiku-4.5`) where gllm registry keys use dashes.
-BOOK = _book({
-    "claude-opus-4-8": (5, 25, None, None),
-    "claude-haiku-4.5": (1, 5, 0.1, 1.25),
-    "gemini-3-1-pro-preview": (2, 12, None, None),
-    "gpt-5.1": (1.25, 10, 0.125, None),
-})
+# (`claude-haiku-4.5`) where gllm registry keys use dashes; and `gemini`
+# provider rows live under the book vendor `google`.
+BOOK = _book(
+    {
+        "claude-opus-4-8": (5, 25, None, None),
+        "claude-haiku-4.5": (1, 5, 0.1, 1.25),
+        "gemini-3-1-pro-preview": (2, 12, None, None),
+        "gpt-5.1": (1.25, 10, 0.125, None),
+    },
+    vendors={
+        "claude-opus-4-8": "anthropic",
+        "claude-haiku-4.5": "anthropic",
+        "gemini-3-1-pro-preview": "google",
+        "gpt-5.1": "openai",
+    },
+)
 
 
 def _use_book(monkeypatch, book=BOOK):
@@ -69,6 +85,46 @@ def test_unknown_model_is_none(monkeypatch):
     # GLM has no tracker source yet -> no book price, honestly null.
     _use_book(monkeypatch)
     assert pricing._book_entry("glm-5.2") is None
+
+
+def test_a_shared_id_resolves_to_the_providers_own_vendor_row(monkeypatch):
+    """The book carries z.ai's AND Inco's `glm-5.3-flash` rows; an unqualified
+    lookup of the shared id answers None (a live regression when Inco's rows
+    landed), so the provider's vendor is part of the lookup."""
+    book = PriceBook(updated_at="2026-08-01", models={
+        "zai/glm-5.3-flash": ModelEntry(
+            id="glm-5.3-flash", vendor="zai",
+            tiers={STANDARD: Price(input=0.15, output=0.5, cache_read=0.03)},
+        ),
+        "inco/glm-5.3-flash": ModelEntry(
+            id="glm-5.3-flash", vendor="inco",
+            tiers={STANDARD: Price(input=9.0, output=9.0)},
+        ),
+    })
+    _use_book(monkeypatch, book)
+    key, entry = pricing._book_entry("glm-5.3-flash")
+    assert key == "glm-5.3-flash"
+    assert entry["input"] == 0.15 and entry["output"] == 0.5
+
+
+def test_deepseek_alias_prices_from_its_wire_id_not_another_hosts_row(monkeypatch):
+    """`deepseek-v4.1-flash` is gllm's name; DeepSeek's book row is
+    `deepseek/deepseek-flash`. Looking up the registry key matched
+    `regolo/deepseek-v4.1-flash` — Regolo's rate for a DeepSeek call."""
+    book = PriceBook(updated_at="2026-08-01", models={
+        "deepseek/deepseek-flash": ModelEntry(
+            id="deepseek-flash", vendor="deepseek",
+            tiers={STANDARD: Price(input=0.22, output=0.66)},
+        ),
+        "regolo/deepseek-v4.1-flash": ModelEntry(
+            id="deepseek-v4.1-flash", vendor="regolo",
+            tiers={STANDARD: Price(input=0.495, output=1.98)},
+        ),
+    })
+    _use_book(monkeypatch, book)
+    key, entry = pricing._book_entry("deepseek-v4.1-flash")
+    assert key == "deepseek-flash"
+    assert entry["input"] == 0.22 and entry["output"] == 0.66
 
 
 # --- cost (provider-aware) --------------------------------------------------

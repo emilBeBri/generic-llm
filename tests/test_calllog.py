@@ -106,7 +106,7 @@ BOOK = PriceBook(
     updated_at="2026-08-19",
     models={
         "claude-haiku-4.5": ModelEntry(
-            id="claude-haiku-4.5", vendor="test",
+            id="claude-haiku-4.5", vendor="anthropic",
             tiers={STANDARD: Price(input=1, output=5)},
         )
     },
